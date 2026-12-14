@@ -1,0 +1,213 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Workflow Autopilot — turn recurring chores into automation plans</title>
+<meta name="description" content="Paste the repetitive parts of your day. Workflow Autopilot scores each one for automation and drafts a plan you can hand to a script or agent." />
+<style>
+  :root{
+    --bg:#0b0f14; --panel:#111823; --panel-2:#0e141d; --line:#1e2a38;
+    --text:#e6edf6; --muted:#8fa3b8; --accent:#5eead4; --accent-2:#38bdf8;
+    --warn:#fbbf24; --bad:#fb7185; --good:#34d399;
+    --radius:14px; --font: ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial;
+    --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, "Liberation Mono", monospace;
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;background:var(--bg);color:var(--text);font-family:var(--font)}
+  body{
+    background-image:
+      radial-gradient(900px 500px at 12% -10%, rgba(56,189,248,.13), transparent 60%),
+      radial-gradient(700px 420px at 88% 0%, rgba(94,234,212,.10), transparent 55%);
+    min-height:100vh;
+  }
+  .wrap{max-width:1040px;margin:0 auto;padding:40px 20px 80px}
+  header{display:flex;align-items:center;justify-content:space-between;gap:16px;margin-bottom:34px}
+  .brand{display:flex;align-items:center;gap:12px;font-weight:650;letter-spacing:.2px}
+  .dot{width:10px;height:10px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 4px rgba(94,234,212,.15)}
+  .tag{font-family:var(--mono);font-size:12px;color:var(--muted);border:1px solid var(--line);padding:5px 10px;border-radius:999px}
+  h1{font-size:clamp(28px,4.2vw,44px);line-height:1.08;margin:0 0 14px;letter-spacing:-.02em}
+  h1 em{font-style:normal;background:linear-gradient(90deg,var(--accent),var(--accent-2));-webkit-background-clip:text;background-clip:text;color:transparent}
+  .lede{color:var(--muted);font-size:17px;line-height:1.55;max-width:640px;margin:0 0 28px}
+  .grid{display:grid;grid-template-columns:1.05fr .95fr;gap:18px}
+  @media (max-width:860px){.grid{grid-template-columns:1fr}}
+  .card{background:linear-gradient(180deg,var(--panel),var(--panel-2));border:1px solid var(--line);border-radius:var(--radius);padding:18px}
+  label{display:block;font-size:13px;color:var(--muted);margin-bottom:8px;font-family:var(--mono)}
+  textarea{
+    width:100%;min-height:230px;resize:vertical;background:#0a1017;color:var(--text);
+    border:1px solid var(--line);border-radius:10px;padding:14px;font:14px/1.6 var(--mono);
+    outline:none;transition:border-color .15s;
+  }
+  textarea:focus{border-color:rgba(94,234,212,.45)}
+  .row{display:flex;gap:10px;flex-wrap:wrap;margin-top:12px}
+  button{
+    cursor:pointer;border-radius:10px;border:1px solid var(--line);background:#0d1520;color:var(--text);
+    padding:10px 16px;font-size:14px;font-weight:600;transition:transform .08s, border-color .15s, background .15s;
+  }
+  button:hover{border-color:rgba(94,234,212,.4)}
+  button:active{transform:translateY(1px)}
+  button.primary{background:linear-gradient(90deg,rgba(94,234,212,.18),rgba(56,189,248,.18));border-color:rgba(94,234,212,.5)}
+  button.ghost{background:transparent;color:var(--muted)}
+  .hint{font-size:12.5px;color:var(--muted);margin-top:10px}
+  .stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+  .stat{background:#0a1017;border:1px solid var(--line);border-radius:12px;padding:12px}
+  .stat b{display:block;font-size:22px;letter-spacing:-.01em}
+  .stat span{font-family:var(--mono);font-size:11.5px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em}
+  .plan{display:flex;flex-direction:column;gap:10px;max-height:420px;overflow:auto;padding-right:4px}
+  .item{background:#0a1017;border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+  .item-top{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:6px}
+  .item-name{font-weight:600;font-size:14.5px}
+  .badge{font-family:var(--mono);font-size:11px;padding:3px 8px;border-radius:999px;border:1px solid}
+  .b-high{color:var(--good);border-color:rgba(52,211,153,.35);background:rgba(52,211,153,.08)}
+  .b-mid{color:var(--warn);border-color:rgba(251,191,36,.35);background:rgba(251,191,36,.08)}
+  .b-low{color:var(--bad);border-color:rgba(251,113,133,.35);background:rgba(251,113,133,.08)}
+  .item p{margin:0;color:var(--muted);font-size:13.5px;line-height:1.5}
+  .item code{font-family:var(--mono);font-size:12.5px;color:var(--accent)}
+  .empty{color:var(--muted);font-size:14px;line-height:1.6}
+  footer{margin-top:28px;color:var(--muted);font-size:12.5px;display:flex;gap:14px;flex-wrap:wrap}
+  footer a{color:var(--muted)}
+  .toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(10px);opacity:0;transition:.2s;
+    background:#0d1520;border:1px solid var(--line);color:var(--text);padding:10px 16px;border-radius:10px;font-size:13.5px;pointer-events:none}
+  .toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div class="brand"><span class="dot"></span> Workflow Autopilot</div>
+    <div class="tag">Merry Shipmas · v1</div>
+  </header>
+
+  <h1>Stop doing the same <em>boring steps</em> every day.</h1>
+  <p class="lede">Paste the repetitive parts of your day — one per line. Workflow Autopilot scores how automatable each one is and drafts the plan you can hand to a script, a cron job, or an agent. Everything runs in your browser.</p>
+
+  <div class="grid">
+    <section class="card">
+      <label for="input">Your recurring chores</label>
+      <textarea id="input" placeholder="rename screenshots and move them to the right folder
+write the daily standup summary from yesterday's commits
+check the deploy logs for errors after every release
+copy the same three fields from Jira into the release notes
+..."></textarea>
+      <div class="row">
+        <button class="primary" id="run">Generate plan</button>
+        <button class="ghost" id="sample">Load example</button>
+        <button class="ghost" id="copy" disabled>Copy as Markdown</button>
+      </div>
+      <p class="hint">Heuristics, not magic: keywords, length, and frequency hints decide the score.</p>
+    </section>
+
+    <section class="card">
+      <div class="stats">
+        <div class="stat"><b id="s-tasks">0</b><span>tasks</span></div>
+        <div class="stat"><b id="s-min">0</b><span>min / day</span></div>
+        <div class="stat"><b id="s-auto">—</b><span>automatable</span></div>
+      </div>
+      <div class="plan" id="plan">
+        <p class="empty">Your plan will appear here. Start with the example if you want to see the shape of it.</p>
+      </div>
+    </section>
+  </div>
+
+  <footer>
+    <span>Built for Merry Shipmas 2026 · Open Build</span>
+    <span>No sign-up, no tracking, no data leaves the page.</span>
+  </footer>
+</div>
+<div class="toast" id="toast">Copied</div>
+
+<script>
+const SIGNALS = [
+  { re: /\b(rename|move|copy|sort|organi[sz]e|clean ?up|upload|download|sync|backup)\b/i, w: 3, how: "a small script + your OS scheduler", tag: "file ops" },
+  { re: /\b(standup|status|summary|report|digest|newsletter|weekly|daily)\b/i, w: 3, how: "an LLM call over the raw inputs, posted by cron", tag: "text gen" },
+  { re: /\b(check|monitor|watch|alert|log|deploy|release|build|test)\b/i, w: 2, how: "a webhook + a bot that shouts only on failure", tag: "monitoring" },
+  { re: /\b(jira|linear|github|notion|slack|email|form|spreadsheet|sheet|excel|api)\b/i, w: 2, how: "the tool's API, not the UI", tag: "integrations" },
+  { re: /\b(remind|follow ?up|ping|nudge|schedule|book|calendar)\b/i, w: 2, how: "a scheduled job with a template message", tag: "scheduling" },
+  { re: /\b(review|approve|decide|judge|design|write|brainstorm|talk|call|meet)\b/i, w: -3, how: "keep it human — automate the prep, not the call", tag: "human" },
+];
+const FREQ = [
+  { re: /\b(every|daily|each day|twice|hourly|weekly|after every|每次|每天)\b/i, w: 2, why: "high frequency pays back fast" },
+  { re: /\b(sometimes|occasionally|rarely|偶尔)\b/i, w: -2, why: "too rare to be worth automating yet" },
+];
+const SAMPLE = `rename screenshots and move them to the right folder
+write the daily standup summary from yesterday's commits
+check the deploy logs for errors after every release
+copy the same three fields from Jira into the release notes
+review the candidate PRs and decide which ones to merge
+update the pricing spreadsheet every Monday morning
+email the customer a follow-up after each demo call`;
+
+function analyze(line) {
+  let score = 1;
+  const tags = [];
+  const hows = [];
+  for (const s of SIGNALS) if (s.re.test(line)) { score += s.w; tags.push(s.tag); hows.push(s.how); }
+  let freqWhy = "";
+  for (const f of FREQ) if (f.re.test(line)) { score += f.w; freqWhy = f.why; }
+  const words = line.trim().split(/\s+/).length;
+  if (words > 18) score += 1;
+  score = Math.max(0, Math.min(10, score));
+  const level = score >= 6 ? "high" : score >= 3 ? "mid" : "low";
+  const label = level === "high" ? "Automate now" : level === "mid" ? "Half-automate" : "Keep manual";
+  const minutes = Math.max(1, Math.min(45, Math.round(words * 0.9) + (level === "high" ? 4 : 2)));
+  const how = hows.length ? [...new Set(hows)].slice(0, 2).join(" + ") : "a single-purpose script";
+  return { line: line.trim(), score, level, label, tags: [...new Set(tags)], how, minutes, freqWhy };
+}
+
+const $ = (id) => document.getElementById(id);
+
+function render() {
+  const raw = $("input").value.split("\n").map(s => s.trim()).filter(Boolean);
+  if (!raw.length) {
+    $("plan").innerHTML = '<p class="empty">Nothing to plan yet — add one chore per line.</p>';
+    $("s-tasks").textContent = "0"; $("s-min").textContent = "0"; $("s-auto").textContent = "—";
+    $("copy").disabled = true;
+    return;
+  }
+  const items = raw.map(analyze).sort((a, b) => b.score - a.score);
+  const totalMin = items.reduce((n, i) => n + i.minutes, 0);
+  const autoMin = items.filter(i => i.level !== "low").reduce((n, i) => n + i.minutes, 0);
+  $("s-tasks").textContent = items.length;
+  $("s-min").textContent = totalMin;
+  $("s-auto").textContent = Math.round((autoMin / totalMin) * 100) + "%";
+
+  $("plan").innerHTML = items.map(i => `
+    <div class="item">
+      <div class="item-top">
+        <span class="item-name">${escapeHtml(i.line)}</span>
+        <span class="badge b-${i.level}">${i.label} · ${i.score}/10</span>
+      </div>
+      <p>${i.minutes} min/day · try <code>${escapeHtml(i.how)}</code>${i.freqWhy ? " · " + i.freqWhy : ""}</p>
+    </div>`).join("");
+  $("copy").disabled = false;
+  window.__plan = { items, totalMin, autoMin };
+}
+
+function escapeHtml(s) {
+  return s.replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+}
+
+function toMarkdown() {
+  const p = window.__plan;
+  if (!p) return "";
+  const lines = [`# Workflow Autopilot plan`, ``, `- Tasks: ${p.items.length}`, `- Time: ~${p.totalMin} min/day`, ``, `## Plan`];
+  p.items.forEach((i, n) => {
+    lines.push(`${n + 1}. **${i.line}** — ${i.label} (${i.score}/10, ${i.minutes} min/day)`);
+    lines.push(`   - Suggested: ${i.how}${i.freqWhy ? ` (${i.freqWhy})` : ""}`);
+  });
+  return lines.join("\n");
+}
+
+$("run").addEventListener("click", render);
+$("sample").addEventListener("click", () => { $("input").value = SAMPLE; render(); });
+$("copy").addEventListener("click", async () => {
+  try {
+    await navigator.clipboard.writeText(toMarkdown());
+    const t = $("toast"); t.classList.add("on"); setTimeout(() => t.classList.remove("on"), 1400);
+  } catch (e) { alert(toMarkdown()); }
+});
+$("input").addEventListener("input", render);
+render();
+</script>
+</body>
+</html>
